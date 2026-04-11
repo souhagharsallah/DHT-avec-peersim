@@ -13,19 +13,35 @@ public class DHTObserver implements Control {
 
     @Override
     public boolean execute() {
-        System.out.println("=== Observation du réseau DHT ===");
+        System.out.println("=== Observation du reseau DHT ===");
 
         for (int i = 0; i < Network.size(); i++) {
-            Node n = Network.get(i);
-            DHTProtocol p = (DHTProtocol) n.getProtocol(pid);
-            DHTNode dhtNode = p.getNode();
+            Node node = Network.get(i);
+            DHTProtocol protocol = (DHTProtocol) node.getProtocol(pid);
+            DHTNode dhtNode = protocol.getNode();
+
+            String left = "null";
+            String right = "null";
+
+            if (dhtNode.getLeftNeighbor() != null) {
+                DHTProtocol leftProtocol =
+                        (DHTProtocol) dhtNode.getLeftNeighbor().getProtocol(pid);
+                left = String.valueOf(leftProtocol.getNode().getNodeId());
+            }
+
+            if (dhtNode.getRightNeighbor() != null) {
+                DHTProtocol rightProtocol =
+                        (DHTProtocol) dhtNode.getRightNeighbor().getProtocol(pid);
+                right = String.valueOf(rightProtocol.getNode().getNodeId());
+            }
 
             System.out.println(
                     "Node " + i +
                             " | id=" + dhtNode.getNodeId() +
                             " | active=" + dhtNode.isActive() +
-                            " | left=" + (dhtNode.getLeftNeighbor() == null ? "null" : dhtNode.getLeftNeighbor().getID()) +
-                            " | right=" + (dhtNode.getRightNeighbor() == null ? "null" : dhtNode.getRightNeighbor().getID())
+                            " | left=" + left +
+                            " | right=" + right +
+                            " | data=" + dhtNode.getDataStore()
             );
         }
 

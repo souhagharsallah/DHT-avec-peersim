@@ -1,7 +1,9 @@
 public enum MessageType {
     JOIN,
-    FIND_POSITION,
-    UPDATE_NEIGHBORS,
     LEAVE,
-    ROUTE
+    ROUTE,
+    PUT,
+    GET,
+    GET_RESPONSE,
+    REPLICATE
 }
