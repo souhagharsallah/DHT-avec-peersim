@@ -1,6 +1,8 @@
 import peersim.core.Node;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Queue;
+import java.util.LinkedList;
 
 public class DHTNode {
     private int nodeId;
@@ -8,6 +10,8 @@ public class DHTNode {
     private Node rightNeighbor;
     private boolean active;
     private Map<Integer, String> dataStore;
+    private boolean joinBusy;
+    private Queue<DHTMessage> joinQueue;
 
     public DHTNode(int nodeId) {
         this.nodeId = nodeId;
@@ -15,8 +19,32 @@ public class DHTNode {
         this.rightNeighbor = null;
         this.active = false;
         this.dataStore = new HashMap<>();
+        this.joinBusy=false;
+        this.joinQueue = new LinkedList<>();
     }
 
+    public Queue<DHTMessage> getJoinQueue() {
+        return joinQueue;
+    }
+
+    public void enqueueJoin(DHTMessage msg) {
+        joinQueue.add(msg);
+    }
+
+    public DHTMessage dequeueJoin() {
+        return joinQueue.poll();
+    }
+
+    public boolean hasPendingJoin() {
+        return !joinQueue.isEmpty();
+    }
+    public boolean isJoinBusy() {
+        return joinBusy;
+    }
+
+    public void setJoinBusy(boolean joinBusy) {
+        this.joinBusy = joinBusy;
+    }
     public int getNodeId() {
         return nodeId;
     }

@@ -1,9 +1,10 @@
 public enum MessageType {
     JOIN,
     LEAVE,
-    ROUTE,
+    SEND,
     PUT,
     GET,
     GET_RESPONSE,
-    REPLICATE
+    REPLICATE,
+    PROCESS_JOIN,
 }

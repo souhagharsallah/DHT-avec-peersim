@@ -3,6 +3,14 @@ import peersim.core.Control;
 import peersim.core.Network;
 import peersim.core.Node;
 
+/**
+ * Observateur périodique : affiche l'état de l'anneau DHT à intervalles réguliers.
+ *
+ * Configuré dans dht.cfg via "control.observer.step" (ex. step 10 = toutes les 10 unités de temps).
+ * S'exécute donc PLUSIEURS fois pendant la simulation, ce qui permet de voir
+ * l'anneau se construire (JOIN successifs), puis se modifier (LEAVE),
+ * et de vérifier que les données sont bien stockées sur les bons noeuds.
+ */
 public class DHTObserver implements Control {
 
     private final int pid;
@@ -13,13 +21,20 @@ public class DHTObserver implements Control {
 
     @Override
     public boolean execute() {
-        System.out.println("=== Observation du reseau DHT ===");
+        System.out.println("=== Observation du réseau DHT ===");
+
+        int activeCount = 0;
 
         for (int i = 0; i < Network.size(); i++) {
             Node node = Network.get(i);
             DHTProtocol protocol = (DHTProtocol) node.getProtocol(pid);
             DHTNode dhtNode = protocol.getNode();
 
+            if (dhtNode.isActive()) {
+                activeCount++;
+            }
+
+            // On affiche les IDs LOGIQUES des voisins (pas l'ID PeerSim brut)
             String left = "null";
             String right = "null";
 
@@ -45,6 +60,7 @@ public class DHTObserver implements Control {
             );
         }
 
+        System.out.println("Total actifs : " + activeCount + "/" + Network.size());
         return false;
     }
 }

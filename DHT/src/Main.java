@@ -1,4 +1,12 @@
-
+/**
+ * Tests unitaires basiques de DHTNode et DHTProtocol, EN DEHORS de PeerSim.
+ *
+ * Utilité : vérifier que les getters/setters et le clone() fonctionnent
+ * sans avoir à lancer toute la simulation. Pratique pour debugger isolément.
+ *
+ * Pour lancer la VRAIE simulation distribuée, utiliser :
+ *   java -cp "lib/peersim.jar;lib/djep.jar;lib/jep.jar;out/production/DHT" peersim.Simulator dht.cfg
+ */
 public class Main {
     public static void main(String[] args) {
 
@@ -35,10 +43,12 @@ public class Main {
 
         System.out.println();
         System.out.println("===== TEST clone() =====");
+        // Note : le clone retourne un objet VIERGE (pid=-1, pas actif, pas de voisins).
+        // C'est volontaire : voir explication dans DHTProtocol.clone().
         DHTProtocol cloned = (DHTProtocol) protocol.clone();
 
-        System.out.println("Clone nodeId attendu = 25, obtenu = " + cloned.getNode().getNodeId());
-        System.out.println("Clone active attendu = true, obtenu = " + cloned.getNode().isActive());
+        System.out.println("Clone nodeId attendu = -1 (vierge), obtenu = " + cloned.getNode().getNodeId());
+        System.out.println("Clone active attendu = false (vierge), obtenu = " + cloned.getNode().isActive());
         System.out.println("Clone left attendu = null, obtenu = " + cloned.getNode().getLeftNeighbor());
         System.out.println("Clone right attendu = null, obtenu = " + cloned.getNode().getRightNeighbor());
 
