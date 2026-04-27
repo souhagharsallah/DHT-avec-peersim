@@ -35,11 +35,12 @@ public class DhtActionControl implements Control {
 
     private boolean alreadyExecuted = false;
 
-    // Délais de programmation (en unités de temps PeerSim)
-    private static final int T_SEND_START   = 20;
-    private static final int T_PUT_START    = 60;
-    private static final int T_LEAVE_START  = 120;
-    private static final int T_GET_START    = 180;
+    /// Délais de programmation (en unités de temps PeerSim)
+    private static final int T_SEND_START        = 180;
+    private static final int T_SEND_SECOND_WAVE  = 450;
+    private static final int T_PUT_START         = 650;
+    private static final int T_LEAVE_START       = 800;
+    private static final int T_GET_START         = 950;
 
     public DhtActionControl(String prefix) {
         this.pid = Configuration.getPid(prefix + ".protocol");
@@ -72,24 +73,44 @@ public class DhtActionControl implements Control {
     private void scheduleSends() {
         if (sendConfig.isEmpty()) return;
 
+        // Première vague : sert surtout à remplir les learnedLinks
         int time = T_SEND_START;
         for (String s : sendConfig.split(",")) {
-            String[] parts = s.trim().split("-");
-            if (parts.length != 2) continue;
-
-            int senderIndex = Integer.parseInt(parts[0]);
-            int destIndex   = Integer.parseInt(parts[1]);
-
-            Node sender = Network.get(senderIndex);
-            Node dest   = Network.get(destIndex);
-
-            DHTMessage msg = new DHTMessage(
-                    MessageType.SEND, sender, dest, "Hello de " + senderIndex + " a " + destIndex);
-            EDSimulator.add(time, msg, sender, pid);
-
-            System.out.println("  SEND programmé à t=" + time + " : Node " + senderIndex + " -> Node " + destIndex);
+            scheduleOneSend(s.trim(), time, 1);
             time += 2;
         }
+
+        // Deuxième vague : réutilise les liens appris par la première vague
+        time = T_SEND_SECOND_WAVE;
+        for (String s : sendConfig.split(",")) {
+            scheduleOneSend(s.trim(), time, 2);
+            time += 2;
+        }
+    }
+    private void scheduleOneSend(String s, int time, int wave) {
+        String[] parts = s.trim().split("-");
+        if (parts.length != 2) return;
+
+        int senderIndex = Integer.parseInt(parts[0].trim());
+        int destIndex   = Integer.parseInt(parts[1].trim());
+
+        if (senderIndex < 0 || senderIndex >= Network.size()) return;
+        if (destIndex < 0 || destIndex >= Network.size()) return;
+
+        Node sender = Network.get(senderIndex);
+        Node dest   = Network.get(destIndex);
+
+        DHTMessage msg = new DHTMessage(
+                MessageType.SEND,
+                sender,
+                dest,
+                "Vague " + wave + " : Hello de " + senderIndex + " a " + destIndex
+        );
+
+        EDSimulator.add(time, msg, sender, pid);
+
+        System.out.println("  SEND vague " + wave + " programmé à t=" + time
+                + " : Node " + senderIndex + " -> Node " + destIndex);
     }
 
     // ====================================================================

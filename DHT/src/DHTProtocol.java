@@ -32,6 +32,7 @@ public class DHTProtocol implements EDProtocol {
     public static int totalHops = 0;
     /** Nombre de messages SEND livrés avec succès. */
     public static int deliveredMessages = 0;
+    private static final int ID_SPACE = 10000;
 
     public DHTProtocol(String prefix) {
         this.node = new DHTNode(-1);
@@ -265,6 +266,8 @@ public class DHTProtocol implements EDProtocol {
         DHTProtocol currentProtocol = (DHTProtocol) currentNode.getProtocol(pid);
         int currentId = currentProtocol.getNode().getNodeId();
 
+        learnFromMessage(currentNode, pid, msg);
+
         Node targetNode = msg.getTargetNode();
         if (targetNode == null) {
             System.out.println("SEND erreur : targetNode null.");
@@ -301,18 +304,24 @@ public class DHTProtocol implements EDProtocol {
         }
 
         // Cas 2 : forward au voisin droit
-        Node rightNode = currentProtocol.getNode().getRightNeighbor();
-        if (rightNode == null) {
-            System.out.println("SEND erreur : voisin droit null au noeud " + currentId);
+        Node nextNode = chooseNextHopWithLearnedLinks(currentNode, targetNode, pid);
+
+        if (nextNode == null) {
+            System.out.println("SEND erreur : aucun prochain saut disponible au noeud " + currentId);
             return;
         }
 
-        DHTProtocol rightProtocol = (DHTProtocol) rightNode.getProtocol(pid);
-        System.out.println("FORWARD SEND : " + currentId + " -> " + rightProtocol.getNode().getNodeId()
-                + " (cible=" + targetId + ", hops=" + msg.getHops() + ")");
+        DHTProtocol nextProtocol = (DHTProtocol) nextNode.getProtocol(pid);
+        int nextId = nextProtocol.getNode().getNodeId();
+
+        System.out.println("FORWARD SEND ADVANCED : " + currentId + " -> " + nextId
+                + " (cible=" + targetId
+                + ", hops=" + msg.getHops()
+                + ", learnedLinks=" + currentProtocol.getNode().getLearnedLinks().size()
+                + ")");
 
         msg.incrementHops();
-        EDSimulator.add(1, msg, rightNode, pid);
+        EDSimulator.add(1, msg, nextNode, pid);
     }
 
     // ====================================================================
@@ -356,6 +365,9 @@ public class DHTProtocol implements EDProtocol {
 
         DHTProtocol currentProtocol = (DHTProtocol) currentNode.getProtocol(pid);
         int currentId = currentProtocol.getNode().getNodeId();
+
+        learnFromMessage(currentNode, pid, msg);
+
         if (!currentProtocol.getNode().isActive()) {
             System.out.println("PUT ignoré : noeud courant " + currentId + " inactif.");
             return;
@@ -428,6 +440,9 @@ public class DHTProtocol implements EDProtocol {
 
         DHTProtocol currentProtocol = (DHTProtocol) currentNode.getProtocol(pid);
         int currentId = currentProtocol.getNode().getNodeId();
+
+        learnFromMessage(currentNode, pid, msg);
+
         if (!currentProtocol.getNode().isActive()) {
             System.out.println("GET ignoré : noeud courant " + currentId + " inactif.");
             return;
@@ -478,6 +493,111 @@ public class DHTProtocol implements EDProtocol {
                 + " | hops totaux (aller+retour)=" + msg.getHops());
     }
 
+    private void learnFromMessage(Node currentNode, int pid, DHTMessage msg) {
+        DHTProtocol currentProtocol = (DHTProtocol) currentNode.getProtocol(pid);
+        DHTNode currentDHTNode = currentProtocol.getNode();
+
+        if (!currentDHTNode.isActive()) {
+            return;
+        }
+
+        // Apprendre le sender original du message
+        Node sender = msg.getSender();
+        if (sender != null && sender != currentNode) {
+            DHTProtocol senderProtocol = (DHTProtocol) sender.getProtocol(pid);
+
+            if (senderProtocol.getNode().isActive()) {
+                int senderId = senderProtocol.getNode().getNodeId();
+                currentDHTNode.addLearnedLink(senderId, sender);
+            }
+        }
+
+        // Apprendre tous les nœuds déjà transportés par le message
+        for (Node knownNode : msg.getKnownNodes()) {
+            if (knownNode == null || knownNode == currentNode) {
+                continue;
+            }
+
+            DHTProtocol knownProtocol = (DHTProtocol) knownNode.getProtocol(pid);
+
+            if (knownProtocol.getNode().isActive()) {
+                int knownId = knownProtocol.getNode().getNodeId();
+                currentDHTNode.addLearnedLink(knownId, knownNode);
+            }
+        }
+
+
+        // Ajouter le nœud courant au message pour les prochains nœuds
+        msg.addKnownNode(currentNode);
+        Node left = currentDHTNode.getLeftNeighbor();
+        Node right = currentDHTNode.getRightNeighbor();
+
+        if (left != null) {
+            msg.addKnownNode(left);
+        }
+
+        if (right != null) {
+            msg.addKnownNode(right);
+        }
+    }
+    private int clockwiseDistance(int fromId, int toId) {
+        if (toId >= fromId) {
+            return toId - fromId;
+        }
+        return ID_SPACE - fromId + toId;
+    }
+
+    private boolean isForwardProgress(int currentId, int candidateId, int targetId) {
+        int distCurrentToTarget = clockwiseDistance(currentId, targetId);
+        int distCurrentToCandidate = clockwiseDistance(currentId, candidateId);
+
+        return distCurrentToCandidate > 0 && distCurrentToCandidate <= distCurrentToTarget;
+    }
+    private Node chooseNextHopWithLearnedLinks(Node currentNode, Node targetNode, int pid) {
+        DHTProtocol currentProtocol = (DHTProtocol) currentNode.getProtocol(pid);
+        DHTNode currentDHTNode = currentProtocol.getNode();
+
+        DHTProtocol targetProtocol = (DHTProtocol) targetNode.getProtocol(pid);
+        int targetId = targetProtocol.getNode().getNodeId();
+        int currentId = currentDHTNode.getNodeId();
+
+        Node bestNode = currentDHTNode.getRightNeighbor();
+
+        if (bestNode == null) {
+            return null;
+        }
+
+        DHTProtocol bestProtocol = (DHTProtocol) bestNode.getProtocol(pid);
+        int bestId = bestProtocol.getNode().getNodeId();
+        int bestDistance = clockwiseDistance(bestId, targetId);
+
+        for (Node candidate : currentDHTNode.getLearnedLinks().values()) {
+            if (candidate == null || candidate == currentNode) {
+                continue;
+            }
+
+            DHTProtocol candidateProtocol = (DHTProtocol) candidate.getProtocol(pid);
+
+            if (!candidateProtocol.getNode().isActive()) {
+                continue;
+            }
+
+            int candidateId = candidateProtocol.getNode().getNodeId();
+
+            if (!isForwardProgress(currentId, candidateId, targetId)) {
+                continue;
+            }
+
+            int candidateDistance = clockwiseDistance(candidateId, targetId);
+
+            if (candidateDistance < bestDistance) {
+                bestDistance = candidateDistance;
+                bestNode = candidate;
+            }
+        }
+
+        return bestNode;
+    }
     // ====================================================================
     // CLONE : appelé par PeerSim au démarrage pour dupliquer le protocole
     // sur chaque noeud du réseau.

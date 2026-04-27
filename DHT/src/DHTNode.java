@@ -12,6 +12,7 @@ public class DHTNode {
     private Map<Integer, String> dataStore;
     private boolean joinBusy;
     private Queue<DHTMessage> joinQueue;
+    private Map<Integer, Node> learnedLinks;
 
     public DHTNode(int nodeId) {
         this.nodeId = nodeId;
@@ -21,6 +22,7 @@ public class DHTNode {
         this.dataStore = new HashMap<>();
         this.joinBusy=false;
         this.joinQueue = new LinkedList<>();
+        this.learnedLinks = new HashMap<>();
     }
 
     public Queue<DHTMessage> getJoinQueue() {
@@ -91,6 +93,23 @@ public class DHTNode {
 
     public boolean containsData(int key) {
         return dataStore.containsKey(key);
+    }
+    public Map<Integer, Node> getLearnedLinks() {
+        return learnedLinks;
+    }
+
+    public void addLearnedLink(int nodeId, Node node) {
+        if (node != null && nodeId != this.nodeId) {
+            learnedLinks.put(nodeId, node);
+        }
+    }
+
+    public void removeLearnedLink(int nodeId) {
+        learnedLinks.remove(nodeId);
+    }
+
+    public void clearLearnedLinks() {
+        learnedLinks.clear();
     }
 
 }

@@ -1,5 +1,6 @@
 import peersim.core.Node;
-
+import java.util.ArrayList;
+import java.util.List;
 /**
  * Représente un message échangé entre noeuds DHT via le simulateur PeerSim.
  *
@@ -16,6 +17,7 @@ import peersim.core.Node;
 public class DHTMessage {
 
     private final MessageType type;
+
 
     /** Initiateur ORIGINAL du message (jamais modifié, même après forward). */
     private final Node sender;
@@ -34,7 +36,7 @@ public class DHTMessage {
 
     /** Compteur de hops, incrémenté à chaque forward. Le seul champ mutable. */
     private int hops;
-
+    private final List<Node> knownNodes;
     // ====================================================================
     // Constructeurs : 3 formes selon le type de message
     // ====================================================================
@@ -71,6 +73,7 @@ public class DHTMessage {
         this.dataKey = dataKey;
         this.dataValue = dataValue;
         this.hops = 0;
+        this.knownNodes = new ArrayList<>();
     }
 
     // === Getters ===
@@ -87,4 +90,15 @@ public class DHTMessage {
     public void incrementHops() {
         this.hops++;
     }
+
+    public List<Node> getKnownNodes() {
+        return knownNodes;
+    }
+
+    public void addKnownNode(Node node) {
+        if (node != null && !knownNodes.contains(node)) {
+            knownNodes.add(node);
+        }
+    }
+
 }
